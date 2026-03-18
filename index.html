@@ -4,14 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NLP Chat Filter</title>
+  <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 
-<!-- ── HEADER ── -->
+<!-- HEADER -->
 <header>
   <div class="logo">NLP<span>Filter</span></div>
   <div class="status-pill">
@@ -20,146 +19,148 @@
   </div>
   <nav class="tab-nav">
     <button class="tab-btn active" onclick="switchTab('chat')">💬 Chat</button>
-    <button class="tab-btn" onclick="switchTab('history')">🗃 History</button>
-    <button class="tab-btn" onclick="switchTab('dashboard')">📊 Dashboard</button>
+    <button class="tab-btn"        onclick="switchTab('dashboard')">📊 Dashboard</button>
+    <button class="tab-btn"        onclick="switchTab('history')">🗂 History</button>
   </nav>
   <div class="header-right">
     Captured: <span class="capture-count" id="headerCount">0</span>
   </div>
 </header>
 
-<!-- ══════════════════════════════════════════════ -->
-<!--  TAB 1 — CHAT                                  -->
-<!-- ══════════════════════════════════════════════ -->
-<div id="tab-chat" class="tab-content active two-col">
+<!-- TAB WRAPPER — fills all space below header -->
+<div class="tab-wrapper">
 
-  <!-- Left: Live chat stream -->
-  <div class="chat-panel">
-    <div class="panel-header"><div class="dot purple"></div>Live Chat Stream</div>
-    <div class="messages-area" id="messagesArea"></div>
-    <div class="chat-input-area">
-      <div class="user-select" id="userSelect"></div>
-      <div class="input-row">
-        <textarea class="chat-textarea" id="chatInput" placeholder="Type a message..." rows="1"></textarea>
-        <button class="send-btn" id="sendBtn">➤</button>
+  <!-- ── TAB 1: CHAT ── -->
+  <div class="tab-content active" id="tab-chat">
+
+    <!-- Left: live messages -->
+    <div class="chat-panel">
+      <div class="panel-header"><div class="dot"></div>Live Chat Stream</div>
+      <div class="messages-area" id="messagesArea"></div>
+      <div class="chat-input-area">
+        <div class="user-select" id="userSelect"></div>
+        <div class="input-row">
+          <textarea class="chat-textarea" id="chatInput" placeholder="Type a message..." rows="1"></textarea>
+          <button class="send-btn" id="sendBtn">➤</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: captures + API viewer -->
+    <div class="captured-panel">
+      <div class="captured-header">
+        <div class="captured-title">
+          🎯 NLP Captures
+          <span class="captured-count-badge" id="capturedCount">0</span>
+        </div>
+        <button class="clear-btn" onclick="clearCaptures()">Clear</button>
+      </div>
+
+      <div class="api-viewer">
+        <div class="section-label">Last API Response</div>
+        <pre id="apiResponse" class="api-pre">// Send a message to see full NLP analysis</pre>
+      </div>
+
+      <div class="captured-list" id="capturedList">
+        <div class="empty-state">
+          <div class="empty-icon">🔍</div>
+          <div>Waiting for NLP messages...</div>
+        </div>
+      </div>
+
+      <div class="export-bar">
+        <button class="export-btn" onclick="exportJSON()">⬇ JSON</button>
+        <button class="export-btn" onclick="exportCSV()">⬇ CSV</button>
       </div>
     </div>
   </div>
 
-  <!-- Right: Captures + API viewer -->
-  <div class="right-panel">
-    <div class="captured-header">
-      <div class="captured-title">🎯 NLP Captures <span class="badge" id="capturedCount">0</span></div>
-      <button class="ghost-btn danger" onclick="clearCaptures()">Clear</button>
-    </div>
+  <!-- ── TAB 2: DASHBOARD ── -->
+  <div class="tab-content" id="tab-dashboard">
+    <div class="dashboard">
+      <div class="dash-topbar">
+        <span class="dash-title">Analytics Dashboard</span>
+        <button class="refresh-btn" onclick="loadDashboard()">↻ Refresh</button>
+      </div>
 
-    <!-- API Response viewer -->
-    <div class="api-viewer">
-      <div class="viewer-label">Last API Response</div>
-      <pre id="apiResponse" class="api-pre">// Send a message to see the NLP analysis</pre>
-    </div>
+      <div class="kpi-row">
+        <div class="kpi-card"><div class="kpi-val" id="kpi-total">—</div><div class="kpi-label">Total Captured</div></div>
+        <div class="kpi-card"><div class="kpi-val" id="kpi-users">—</div><div class="kpi-label">Unique Users</div></div>
+        <div class="kpi-card"><div class="kpi-val" id="kpi-conf">—</div><div class="kpi-label">Avg Confidence</div></div>
+        <div class="kpi-card"><div class="kpi-val" id="kpi-today">—</div><div class="kpi-label">Today</div></div>
+      </div>
 
-    <div class="captured-list" id="capturedList">
-      <div class="empty-state"><span class="empty-icon">🔍</span><span>Waiting for NLP messages...</span></div>
-    </div>
-
-    <div class="export-bar">
-      <button class="ghost-btn" onclick="exportJSON()">⬇ JSON</button>
-      <button class="ghost-btn" onclick="exportCSV()">⬇ CSV</button>
+      <div class="dash-grid">
+        <div class="dash-card wide">
+          <div class="card-title">Captures — Last 7 Days</div>
+          <div class="timeline-chart" id="timelineChart"></div>
+        </div>
+        <div class="dash-card">
+          <div class="card-title">Top Keywords</div>
+          <div id="topKeywords"></div>
+        </div>
+        <div class="dash-card">
+          <div class="card-title">Topic Groups</div>
+          <div id="topicDist"></div>
+        </div>
+        <div class="dash-card">
+          <div class="card-title">Top Users</div>
+          <div id="topUsers"></div>
+        </div>
+        <div class="dash-card">
+          <div class="card-title">NLP Entities Detected</div>
+          <div id="topEntities"></div>
+        </div>
+        <div class="dash-card">
+          <div class="card-title">Confidence Distribution</div>
+          <div id="confBuckets"></div>
+        </div>
+      </div>
     </div>
   </div>
-</div>
 
-<!-- ══════════════════════════════════════════════ -->
-<!--  TAB 2 — HISTORY (DB records)                  -->
-<!-- ══════════════════════════════════════════════ -->
-<div id="tab-history" class="tab-content">
-  <div class="page-wrap">
-    <div class="page-toolbar">
-      <input type="text" class="search-input" id="searchInput" placeholder="Search messages...">
-      <button class="primary-btn" onclick="searchHistory()">Search</button>
-      <select class="select-input" id="filterUser" onchange="loadHistory()">
-        <option value="">All users</option>
-      </select>
-      <select class="select-input" id="filterConf" onchange="loadHistory()">
-        <option value="">Any confidence</option>
-        <option value="0.9">≥ 90%</option>
-        <option value="0.7">≥ 70%</option>
-        <option value="0.5">≥ 50%</option>
-      </select>
-      <button class="ghost-btn danger" onclick="clearAllHistory()">🗑 Clear DB</button>
-    </div>
-
-    <div id="historyList" class="history-list">
-      <div class="empty-state"><span class="empty-icon">📭</span><span>No history yet</span></div>
-    </div>
-
-    <div class="pagination">
-      <button class="ghost-btn" id="prevBtn" onclick="changePage(-1)" disabled>← Prev</button>
-      <span id="pageInfo" class="page-info">Page 1</span>
-      <button class="ghost-btn" id="nextBtn" onclick="changePage(1)">Next →</button>
+  <!-- ── TAB 3: HISTORY ── -->
+  <div class="tab-content" id="tab-history">
+    <div class="history-panel">
+      <div class="history-filters">
+        <input class="filter-input" id="fUser"    placeholder="Filter by user..."    oninput="loadHistory()">
+        <input class="filter-input" id="fKeyword" placeholder="Filter by keyword..." oninput="loadHistory()">
+        <select class="filter-input" id="fTopic"  onchange="loadHistory()">
+          <option value="">All topics</option>
+          <option>preprocessing</option>
+          <option>models</option>
+          <option>tasks</option>
+          <option>tools</option>
+          <option>evaluation</option>
+        </select>
+        <button class="clear-btn" onclick="clearAllHistory()">🗑 Clear All</button>
+      </div>
+      <div class="history-meta" id="historyMeta">—</div>
+      <div class="history-table-wrap">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>User</th>
+              <th>Message</th>
+              <th>Keywords</th>
+              <th>Conf</th>
+              <th>Zero-shot</th>
+              <th>Time</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td colspan="8" style="color:var(--muted);padding:20px;text-align:center">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination" id="pagination"></div>
     </div>
   </div>
-</div>
 
-<!-- ══════════════════════════════════════════════ -->
-<!--  TAB 3 — DASHBOARD (Step 4)                    -->
-<!-- ══════════════════════════════════════════════ -->
-<div id="tab-dashboard" class="tab-content">
-  <div class="page-wrap">
+</div><!-- end tab-wrapper -->
 
-    <!-- Stat cards -->
-    <div class="stat-grid">
-      <div class="stat-card">
-        <div class="stat-val" id="s-total">—</div>
-        <div class="stat-label">Total Messages</div>
-      </div>
-      <div class="stat-card accent">
-        <div class="stat-val" id="s-captured">—</div>
-        <div class="stat-label">NLP Captured</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-val" id="s-rate">—</div>
-        <div class="stat-label">Capture Rate</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-val" id="s-conf">—</div>
-        <div class="stat-label">Avg Confidence</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-val" id="s-24h">—</div>
-        <div class="stat-label">Last 24h</div>
-      </div>
-    </div>
-
-    <!-- Charts row -->
-    <div class="charts-grid">
-      <div class="chart-card wide">
-        <div class="chart-title">Daily Activity (7 days)</div>
-        <canvas id="timelineChart" height="80"></canvas>
-      </div>
-      <div class="chart-card">
-        <div class="chart-title">Top Keywords</div>
-        <canvas id="keywordsChart" height="160"></canvas>
-      </div>
-      <div class="chart-card">
-        <div class="chart-title">Topic Distribution</div>
-        <canvas id="topicsChart" height="160"></canvas>
-      </div>
-      <div class="chart-card">
-        <div class="chart-title">Zero-shot Labels</div>
-        <canvas id="labelsChart" height="160"></canvas>
-      </div>
-      <div class="chart-card">
-        <div class="chart-title">Top Users</div>
-        <canvas id="usersChart" height="160"></canvas>
-      </div>
-    </div>
-
-    <button class="ghost-btn" style="margin-top:16px" onclick="loadDashboard()">↻ Refresh</button>
-  </div>
-</div>
-
-<script src="/static/script.js"></script>
+<script src="script.js"></script>
 </body>
 </html>

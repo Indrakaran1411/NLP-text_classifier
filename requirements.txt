@@ -1,28 +1,32 @@
 # ─────────────────────────────────────────────────────────────
-#  requirements.txt — NLP Chat Filter (All Steps)
+#  requirements.txt  —  All Steps (1–4)
+#  Fixed for Python 3.13 on macOS
 # ─────────────────────────────────────────────────────────────
 #
 #  Install:
 #    pip install -r requirements.txt
+#
+#  Then:
 #    python -m spacy download en_core_web_md
 #
+#  NOTE: Using >= so pip resolves Python 3.13-compatible builds
 # ─────────────────────────────────────────────────────────────
-
-# Step 1 — REST API
-fastapi==0.111.0
-uvicorn[standard]==0.29.0
-pydantic==2.7.1
-python-multipart==0.0.9
-
-# Step 2 — Real NLP Models
-spacy==3.7.4
-transformers==4.40.0
-torch==2.3.0
-sentencepiece==0.2.0
-
+ 
+# Step 1 — API
+fastapi>=0.111.0
+uvicorn[standard]>=0.29.0
+pydantic>=2.7.1
+python-multipart>=0.0.9
+ 
+# Step 2 — NLP Models (Python 3.13 compatible)
+spacy>=3.8.2
+transformers>=4.44.0
+torch>=2.4.0
+sentencepiece>=0.2.0
+ 
 # Step 3 — Database
-sqlalchemy==2.0.30
-aiosqlite==0.20.0
-
+sqlalchemy>=2.0.30
+aiosqlite>=0.20.0
+ 
 # Utilities
-python-dotenv==1.0.1
+python-dotenv>=1.0.1
