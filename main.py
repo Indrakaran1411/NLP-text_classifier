@@ -76,6 +76,11 @@ def serialize(m: CapturedMessage) -> dict:
 #  UTILITY ENDPOINTS
 # ════════════════════════════════════════════════════════════
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return {}   # silences the browser 404 for favicon
+
+
 @app.get("/")
 def root():
     return {
