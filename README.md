@@ -82,7 +82,7 @@ Text Input
           Entities   × 0.20 (max)
           Verb bonus + 0.10
           ─────────────────
-          Threshold ≥ 0.35 → captured ✅
+          Threshold ≥ 0.35 → captured 
 ```
 
 ---
