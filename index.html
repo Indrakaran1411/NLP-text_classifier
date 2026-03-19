@@ -1,166 +1,561 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NLP Chat Filter</title>
-  <link rel="stylesheet" href="style.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NLP Chat Filter</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d27;
+  --surface2: #222535;
+  --border: #2a2d3e;
+  --accent: #6c63ff;
+  --accent2: #00d4aa;
+  --user1: #6c63ff;
+  --user2: #00d4aa;
+  --red: #ff4d6d;
+  --yellow: #ffd166;
+  --text: #e8eaf0;
+  --muted: #5a5f7a;
+  --font: 'DM Sans', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--font); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+/* ── Top bar ── */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 20px; background: var(--surface);
+  border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.topbar-left { display: flex; align-items: center; gap: 12px; }
+.avatar-pair { display: flex; }
+.avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 13px; font-weight: 700;
+  border: 2px solid var(--bg);
+}
+.av1 { background: var(--user1); color:#fff; }
+.av2 { background: var(--user2); color:#000; margin-left: -8px; }
+.tbar-title { font-size: .9rem; font-weight: 700; }
+.tbar-sub { font-size: .7rem; color: var(--muted); }
+.topbar-right { display: flex; gap: 8px; align-items: center; }
+.badge-live {
+  background: rgba(0,212,170,.12); color: var(--accent2);
+  border: 1px solid var(--accent2); border-radius: 20px;
+  font-size: .65rem; font-family: var(--mono); padding: 3px 10px;
+  display: flex; align-items: center; gap: 5px;
+}
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent2); animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1}50%{opacity:.3} }
+.btn-sm {
+  padding: 6px 13px; border-radius: 8px; border: 1px solid var(--border);
+  background: transparent; color: var(--muted); font-family: var(--font);
+  font-size: .75rem; cursor: pointer; transition: all .15s;
+}
+.btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+.btn-sm.on { border-color: var(--accent2); color: var(--accent2); background: rgba(0,212,170,.08); }
+
+/* ── Layout ── */
+.main-layout { display: flex; flex: 1; overflow: hidden; }
+
+/* ── Chat ── */
+.chat-area { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+.messages {
+  flex: 1; overflow-y: auto; padding: 20px 24px;
+  display: flex; flex-direction: column; gap: 3px;
+}
+.messages::-webkit-scrollbar { width: 4px; }
+.messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+.date-div {
+  text-align: center; font-size: .67rem; font-family: var(--mono);
+  color: var(--muted); margin: 14px 0;
+  display: flex; align-items: center; gap: 10px;
+}
+.date-div::before,.date-div::after { content:''; flex:1; height:1px; background:var(--border); }
+
+/* Message */
+.msg-row { display: flex; align-items: flex-end; gap: 8px; max-width: 100%; }
+.msg-row.right { flex-direction: row-reverse; }
+
+.msg-av {
+  width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 11px; font-weight: 700;
+  flex-shrink: 0; margin-bottom: 18px;
+}
+.msg-av.av1 { background: var(--user1); color:#fff; }
+.msg-av.av2 { background: var(--user2); color:#000; }
+
+.msg-wrap { max-width: 60%; display: flex; flex-direction: column; gap: 2px; }
+.msg-row.right .msg-wrap { align-items: flex-end; }
+
+.msg-name { font-size: .67rem; color: var(--muted); padding: 0 4px; }
+
+.bubble {
+  padding: 9px 14px; border-radius: 18px;
+  font-size: .875rem; line-height: 1.55;
+  position: relative; word-break: break-word;
+  cursor: pointer; transition: filter .15s;
+  border: 1.5px solid transparent;
+}
+.bubble:hover { filter: brightness(1.1); }
+.msg-row.left  .bubble { background: var(--surface2); border-bottom-left-radius: 4px; }
+.msg-row.right .bubble { background: var(--user1); border-bottom-right-radius: 4px; color:#fff; }
+.msg-row.right.u2 .bubble { background: #007a61; color:#e0fff8; }
+
+.bubble.selected { border-color: var(--yellow) !important; }
+
+.msg-time { font-size: .62rem; color: var(--muted); padding: 0 4px; }
+
+/* NLP badge */
+.nlp-badge {
+  position: absolute; top: -9px; right: 10px;
+  background: var(--yellow); color: #000;
+  font-size: .58rem; font-family: var(--mono); font-weight: 700;
+  padding: 1px 7px; border-radius: 10px;
+}
+.msg-row.right .nlp-badge { left: 10px; right: auto; }
+
+/* Highlights */
+.hl-kw   { background: rgba(255,209,102,.22); color: var(--yellow); border-radius: 3px; padding: 0 2px; font-weight:600; border-bottom: 1px dashed var(--yellow); cursor:help; }
+.hl-tp   { background: rgba(108,99,255,.22);  color: #b0a8ff; border-radius: 3px; padding: 0 2px; font-weight:600; border-bottom: 1px dashed #b0a8ff; cursor:help; }
+.hl-ent  { background: rgba(0,212,170,.18);   color: var(--accent2); border-radius: 3px; padding: 0 2px; font-weight:600; border-bottom: 1px dashed var(--accent2); cursor:help; }
+
+/* Typing indicator */
+.typing-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.typing-dots { display: flex; gap: 4px; padding: 10px 14px; background: var(--surface2); border-radius: 18px; border-bottom-left-radius:4px; }
+.typing-dots span { width:6px;height:6px;border-radius:50%;background:var(--muted); animation: blink 1.2s infinite; }
+.typing-dots span:nth-child(2){animation-delay:.2s}
+.typing-dots span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+
+/* ── Input bar ── */
+.input-bar {
+  padding: 12px 20px; border-top: 1px solid var(--border);
+  background: var(--surface); flex-shrink: 0;
+}
+.sender-toggle { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.sender-toggle .label { font-size: .7rem; color: var(--muted); }
+.s-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 12px; border-radius: 20px;
+  border: 1.5px solid var(--border); background: transparent;
+  color: var(--muted); font-family: var(--font); font-size: .78rem;
+  cursor: pointer; transition: all .15s;
+}
+.s-btn.su1 { border-color: var(--user1); color: var(--user1); background: rgba(108,99,255,.1); }
+.s-btn.su2 { border-color: var(--user2); color: var(--user2); background: rgba(0,212,170,.1); }
+.s-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+.input-row { display: flex; gap: 10px; }
+textarea#inp {
+  flex: 1; background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text); font-family: var(--font); font-size: .875rem;
+  padding: 10px 14px; border-radius: 12px; resize: none; outline: none;
+  min-height: 44px; max-height: 120px; transition: border-color .2s;
+}
+textarea#inp:focus { border-color: var(--accent); }
+#send-btn {
+  width: 44px; height: 44px; border-radius: 12px; border: none;
+  display: grid; place-items: center; cursor: pointer;
+  font-size: 1.1rem; flex-shrink: 0; transition: all .15s;
+}
+#send-btn:hover { opacity:.85; transform:scale(1.05); }
+
+/* Legend */
+.legend {
+  display: flex; gap: 14px; flex-wrap: wrap;
+  padding: 7px 20px; border-top: 1px solid var(--border);
+  background: var(--surface); flex-shrink: 0;
+}
+.leg { display: flex; align-items: center; gap: 5px; font-size: .65rem; color: var(--muted); }
+.leg-sq { width: 10px; height: 10px; border-radius: 2px; }
+.hint { margin-left: auto; font-family: var(--mono); font-size: .63rem; color: var(--muted); }
+
+/* ── Sidebar ── */
+.sidebar {
+  width: 290px; min-width: 290px; border-left: 1px solid var(--border);
+  background: var(--surface); display: flex; flex-direction: column;
+  transition: width .2s, min-width .2s; overflow: hidden;
+}
+.sidebar.collapsed { width: 0; min-width: 0; }
+.s-tabs { display: flex; border-bottom: 1px solid var(--border); flex-shrink:0; }
+.stab {
+  flex: 1; padding: 10px 0; text-align: center; cursor: pointer;
+  font-size: .72rem; font-family: var(--mono); color: var(--muted);
+  border-bottom: 2px solid transparent; transition: all .15s; white-space:nowrap;
+}
+.stab.active { color: var(--accent2); border-bottom-color: var(--accent2); }
+.s-head {
+  padding: 12px 16px; font-size: .68rem; font-family: var(--mono);
+  color: var(--muted); text-transform: uppercase; letter-spacing: .1em;
+  border-bottom: 1px solid var(--border); flex-shrink:0;
+}
+.s-body { flex:1; overflow-y:auto; padding:14px 16px; }
+.s-body::-webkit-scrollbar{width:3px}
+.s-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+.empty-state { text-align:center; color:var(--muted); font-size:.78rem; font-family:var(--mono); padding:40px 10px; line-height:1.8; }
+
+/* Analysis card */
+.a-card { background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:14px; margin-bottom:10px; }
+.a-quote { font-size:.82rem; color:var(--text); line-height:1.45; padding-bottom:10px; margin-bottom:10px; border-bottom:1px solid var(--border); font-style:italic; }
+.a-status { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+.chip { display:inline-block; padding:2px 8px; border-radius:10px; font-size:.63rem; font-family:var(--mono); font-weight:600; }
+.ck  { background:rgba(255,209,102,.15); color:var(--yellow); border:1px solid rgba(255,209,102,.3); }
+.ct  { background:rgba(108,99,255,.15);  color:#b0a8ff;       border:1px solid rgba(108,99,255,.3); }
+.ce  { background:rgba(0,212,170,.12);   color:var(--accent2); border:1px solid rgba(0,212,170,.3); }
+.czs { background:rgba(255,77,109,.12);  color:#ff9fb0;       border:1px solid rgba(255,77,109,.3); }
+.cnlp{ background:rgba(255,209,102,.15); color:var(--yellow); border:1px solid rgba(255,209,102,.3); }
+.cno { background:rgba(90,95,122,.12);   color:var(--muted);  border:1px solid rgba(90,95,122,.3); }
+
+.conf-wrap { margin-bottom:10px; }
+.conf-label { font-size:.63rem; font-family:var(--mono); color:var(--muted); margin-bottom:4px; }
+.conf-track { height:5px; background:var(--border); border-radius:3px; }
+.conf-fill  { height:5px; border-radius:3px; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .4s; }
+.conf-pct   { font-size:.68rem; font-family:var(--mono); color:var(--text); text-align:right; margin-top:3px; }
+
+.a-row { display:flex; gap:6px; margin-bottom:6px; align-items:flex-start; }
+.a-lbl { color:var(--muted); font-family:var(--mono); font-size:.63rem; text-transform:uppercase; letter-spacing:.07em; width:65px; flex-shrink:0; padding-top:2px; }
+.a-val { flex:1; display:flex; flex-wrap:wrap; gap:4px; }
+
+.breakdown { background:var(--bg); border-radius:8px; padding:10px; font-family:var(--mono); font-size:.65rem; line-height:1.9; color:var(--muted); margin-top:8px; }
+.breakdown span { color:var(--text); }
+
+/* Log entries */
+.log-entry {
+  border-left:3px solid var(--accent); background:var(--surface2);
+  border-radius:0 8px 8px 0; padding:10px 12px; margin-bottom:8px;
+}
+.log-meta { font-size:.62rem; font-family:var(--mono); color:var(--muted); margin-bottom:3px; }
+.log-text { font-size:.78rem; color:var(--text); line-height:1.4; margin-bottom:6px; }
+.log-chips { display:flex; flex-wrap:wrap; gap:3px; }
+
+/* Toast */
+#toast {
+  position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+  background:var(--surface2); border:1px solid var(--border);
+  color:var(--text); padding:9px 18px; border-radius:20px;
+  font-size:.75rem; font-family:var(--mono); z-index:999;
+  opacity:0; transition:opacity .3s; pointer-events:none; white-space:nowrap;
+}
+#toast.show { opacity:1; }
+</style>
 </head>
 <body>
 
-<!-- HEADER -->
-<header>
-  <div class="logo">NLP<span>Filter</span></div>
-  <div class="status-pill">
-    <div class="status-dot" id="apiDot"></div>
-    <span id="apiStatus">Connecting...</span>
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="avatar-pair">
+      <div class="avatar av1">A</div>
+      <div class="avatar av2">B</div>
+    </div>
+    <div>
+      <div class="tbar-title">NLP Chat Room</div>
+      <div class="tbar-sub">Alice &amp; Bob · NLP Filter Active</div>
+    </div>
   </div>
-  <nav class="tab-nav">
-    <button class="tab-btn active" onclick="switchTab('chat')">💬 Chat</button>
-    <button class="tab-btn"        onclick="switchTab('dashboard')">📊 Dashboard</button>
-    <button class="tab-btn"        onclick="switchTab('history')">🗂 History</button>
-  </nav>
-  <div class="header-right">
-    Captured: <span class="capture-count" id="headerCount">0</span>
+  <div class="topbar-right">
+    <div class="badge-live"><div class="dot"></div>LIVE</div>
+    <button class="btn-sm" onclick="exportLog()">⬇ Export</button>
+    <button class="btn-sm" onclick="clearAll()">🗑 Clear</button>
+    <button class="btn-sm on" id="tog-sb" onclick="toggleSidebar()">⊞ Panel</button>
   </div>
-</header>
+</div>
 
-<!-- TAB WRAPPER — fills all space below header -->
-<div class="tab-wrapper">
+<div class="main-layout">
 
-  <!-- ── TAB 1: CHAT ── -->
-  <div class="tab-content active" id="tab-chat">
-
-    <!-- Left: live messages -->
-    <div class="chat-panel">
-      <div class="panel-header"><div class="dot"></div>Live Chat Stream</div>
-      <div class="messages-area" id="messagesArea"></div>
-      <div class="chat-input-area">
-        <div class="user-select" id="userSelect"></div>
-        <div class="input-row">
-          <textarea class="chat-textarea" id="chatInput" placeholder="Type a message..." rows="1"></textarea>
-          <button class="send-btn" id="sendBtn">➤</button>
-        </div>
-      </div>
+  <div class="chat-area">
+    <div class="messages" id="messages">
+      <div class="date-div">Today · NLP keywords are highlighted</div>
     </div>
 
-    <!-- Right: captures + API viewer -->
-    <div class="captured-panel">
-      <div class="captured-header">
-        <div class="captured-title">
-          🎯 NLP Captures
-          <span class="captured-count-badge" id="capturedCount">0</span>
-        </div>
-        <button class="clear-btn" onclick="clearCaptures()">Clear</button>
-      </div>
+    <div class="legend">
+      <div class="leg"><div class="leg-sq" style="background:rgba(255,209,102,.4)"></div>Keyword</div>
+      <div class="leg"><div class="leg-sq" style="background:rgba(108,99,255,.4)"></div>Topic</div>
+      <div class="leg"><div class="leg-sq" style="background:rgba(0,212,170,.3)"></div>Entity</div>
+      <div class="leg"><div class="leg-sq" style="background:var(--yellow);opacity:.8"></div>NLP badge = captured</div>
+      <div class="hint">Ctrl+Enter to send</div>
+    </div>
 
-      <div class="api-viewer">
-        <div class="section-label">Last API Response</div>
-        <pre id="apiResponse" class="api-pre">// Send a message to see full NLP analysis</pre>
+    <div class="input-bar">
+      <div class="sender-toggle">
+        <span class="label">Sending as:</span>
+        <button class="s-btn su1" id="sb-alice" onclick="setSender('Alice')">
+          <div class="s-dot" style="background:var(--user1)"></div>Alice
+        </button>
+        <button class="s-btn" id="sb-bob" onclick="setSender('Bob')">
+          <div class="s-dot" style="background:var(--user2)"></div>Bob
+        </button>
       </div>
-
-      <div class="captured-list" id="capturedList">
-        <div class="empty-state">
-          <div class="empty-icon">🔍</div>
-          <div>Waiting for NLP messages...</div>
-        </div>
-      </div>
-
-      <div class="export-bar">
-        <button class="export-btn" onclick="exportJSON()">⬇ JSON</button>
-        <button class="export-btn" onclick="exportCSV()">⬇ CSV</button>
+      <div class="input-row">
+        <textarea id="inp" placeholder="Type a message… (Ctrl+Enter to send)"
+          oninput="autoResize(this)"
+          onkeydown="if(event.ctrlKey&&event.key==='Enter'){event.preventDefault();send()}"
+        ></textarea>
+        <button id="send-btn" onclick="send()" style="background:var(--user1);color:#fff;">➤</button>
       </div>
     </div>
   </div>
 
-  <!-- ── TAB 2: DASHBOARD ── -->
-  <div class="tab-content" id="tab-dashboard">
-    <div class="dashboard">
-      <div class="dash-topbar">
-        <span class="dash-title">Analytics Dashboard</span>
-        <button class="refresh-btn" onclick="loadDashboard()">↻ Refresh</button>
-      </div>
-
-      <div class="kpi-row">
-        <div class="kpi-card"><div class="kpi-val" id="kpi-total">—</div><div class="kpi-label">Total Captured</div></div>
-        <div class="kpi-card"><div class="kpi-val" id="kpi-users">—</div><div class="kpi-label">Unique Users</div></div>
-        <div class="kpi-card"><div class="kpi-val" id="kpi-conf">—</div><div class="kpi-label">Avg Confidence</div></div>
-        <div class="kpi-card"><div class="kpi-val" id="kpi-today">—</div><div class="kpi-label">Today</div></div>
-      </div>
-
-      <div class="dash-grid">
-        <div class="dash-card wide">
-          <div class="card-title">Captures — Last 7 Days</div>
-          <div class="timeline-chart" id="timelineChart"></div>
-        </div>
-        <div class="dash-card">
-          <div class="card-title">Top Keywords</div>
-          <div id="topKeywords"></div>
-        </div>
-        <div class="dash-card">
-          <div class="card-title">Topic Groups</div>
-          <div id="topicDist"></div>
-        </div>
-        <div class="dash-card">
-          <div class="card-title">Top Users</div>
-          <div id="topUsers"></div>
-        </div>
-        <div class="dash-card">
-          <div class="card-title">NLP Entities Detected</div>
-          <div id="topEntities"></div>
-        </div>
-        <div class="dash-card">
-          <div class="card-title">Confidence Distribution</div>
-          <div id="confBuckets"></div>
-        </div>
-      </div>
+  <div class="sidebar" id="sidebar">
+    <div class="s-tabs">
+      <div class="stab active" id="stab-a" onclick="switchTab('a')">Analysis</div>
+      <div class="stab" id="stab-l" onclick="switchTab('l')">Saved Log (<span id="log-count">0</span>)</div>
+    </div>
+    <div class="s-head" id="s-head">Click any bubble to inspect</div>
+    <div class="s-body" id="s-body">
+      <div class="empty-state">🔍<br><br>Click any message bubble<br>to see NLP analysis</div>
     </div>
   </div>
 
-  <!-- ── TAB 3: HISTORY ── -->
-  <div class="tab-content" id="tab-history">
-    <div class="history-panel">
-      <div class="history-filters">
-        <input class="filter-input" id="fUser"    placeholder="Filter by user..."    oninput="loadHistory()">
-        <input class="filter-input" id="fKeyword" placeholder="Filter by keyword..." oninput="loadHistory()">
-        <select class="filter-input" id="fTopic"  onchange="loadHistory()">
-          <option value="">All topics</option>
-          <option>preprocessing</option>
-          <option>models</option>
-          <option>tasks</option>
-          <option>tools</option>
-          <option>evaluation</option>
-        </select>
-        <button class="clear-btn" onclick="clearAllHistory()">🗑 Clear All</button>
-      </div>
-      <div class="history-meta" id="historyMeta">—</div>
-      <div class="history-table-wrap">
-        <table class="history-table">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>User</th>
-              <th>Message</th>
-              <th>Keywords</th>
-              <th>Conf</th>
-              <th>Zero-shot</th>
-              <th>Time</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody id="historyBody">
-            <tr><td colspan="8" style="color:var(--muted);padding:20px;text-align:center">Loading...</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="pagination" id="pagination"></div>
-    </div>
-  </div>
+</div>
 
-</div><!-- end tab-wrapper -->
+<div id="toast"></div>
 
-<script src="script.js"></script>
+<script>
+const API = '';
+let sender = 'Alice';
+let sidebarOpen = true;
+let activeTab = 'a';
+let msgId = 0;
+let selectedBubble = null;
+const msgData = {};   // id → {data, text}
+const log = JSON.parse(localStorage.getItem('nlp_log') || '[]');
+updateLogCount();
+
+// ── Sender ─────────────────────────────────────────────────
+function setSender(name) {
+  sender = name;
+  document.getElementById('sb-alice').className = 's-btn' + (name==='Alice'?' su1':'');
+  document.getElementById('sb-bob').className   = 's-btn' + (name==='Bob'?' su2':'');
+  const sb = document.getElementById('send-btn');
+  sb.style.background = name==='Alice' ? 'var(--user1)' : 'var(--user2)';
+  sb.style.color = name==='Alice' ? '#fff' : '#000';
+  document.getElementById('inp').focus();
+}
+
+// ── Send ───────────────────────────────────────────────────
+async function send() {
+  const el = document.getElementById('inp');
+  const text = el.value.trim();
+  if (!text) return;
+  el.value = ''; autoResize(el);
+
+  const id = ++msgId;
+  const isRight = sender === 'Alice';
+  appendBubble(id, sender, text, isRight, true);
+  scrollBottom();
+
+  try {
+    const r = await fetch(API+'/analyze', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({text, user:sender, room:'nlp-chat'})
+    });
+    const d = await r.json();
+    finaliseBubble(id, text, d, isRight);
+    if (d.is_nlp_related) saveEntry(sender, text, d);
+  } catch(e) {
+    finaliseBubble(id, text, null, isRight);
+    toast('⚠ API error: ' + e.message);
+  }
+}
+
+// ── Append bubble ──────────────────────────────────────────
+function appendBubble(id, user, text, isRight, pending) {
+  const msgs = document.getElementById('messages');
+  const side = isRight ? 'right' : 'left';
+  const u2   = user==='Bob' ? ' u2' : '';
+  const avCls= user==='Alice' ? 'av1' : 'av2';
+  const time = new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+
+  const row = document.createElement('div');
+  row.className = `msg-row ${side}${u2}`;
+  row.id = 'row-'+id;
+  row.innerHTML = `
+    <div class="msg-av ${avCls}">${user[0]}</div>
+    <div class="msg-wrap">
+      <div class="msg-name">${user}</div>
+      <div class="bubble" id="bub-${id}" onclick="inspect(${id})">
+        ${pending ? `<span style="opacity:.45">${esc(text)}</span>` : esc(text)}
+      </div>
+      <div class="msg-time">${time}</div>
+    </div>`;
+  msgs.appendChild(row);
+}
+
+// ── Finalise bubble after API ──────────────────────────────
+function finaliseBubble(id, text, data, isRight) {
+  const bub = document.getElementById('bub-'+id);
+  if (!bub) return;
+  if (!data) { bub.innerHTML = esc(text); return; }
+
+  bub.innerHTML = highlight(text, data);
+
+  if (data.is_nlp_related) {
+    const badge = document.createElement('div');
+    badge.className = 'nlp-badge';
+    badge.textContent = `NLP ${((data.confidence||0)*100).toFixed(0)}%`;
+    bub.appendChild(badge);
+  }
+
+  msgData[id] = { data, text };
+}
+
+// ── Highlight keywords/topics/entities ────────────────────
+function highlight(text, data) {
+  const spans = [];
+  const lc = text.toLowerCase();
+
+  const add = (terms, cls, title) =>
+    (terms||[]).forEach(t => {
+      let i = lc.indexOf(t.toLowerCase());
+      while (i !== -1) { spans.push({s:i,e:i+t.length,cls,title}); i=lc.indexOf(t.toLowerCase(),i+1); }
+    });
+
+  add(data.matched_keywords||[], 'hl-kw',  'Keyword');
+  add(data.matched_topics||[],   'hl-tp',  'Topic');
+  add((data.entities||[]).map(e=>e.name), 'hl-ent', 'Entity');
+
+  spans.sort((a,b)=>a.s-b.s);
+  const merged=[]; let last=-1;
+  spans.forEach(s=>{ if(s.s>=last){merged.push(s);last=s.e;} });
+
+  let html='', cur=0;
+  merged.forEach(s=>{
+    html += esc(text.slice(cur,s.s));
+    html += `<span class="${s.cls}" title="${s.title}">${esc(text.slice(s.s,s.e))}</span>`;
+    cur=s.e;
+  });
+  html += esc(text.slice(cur));
+  return html;
+}
+
+// ── Inspect bubble in sidebar ──────────────────────────────
+function inspect(id) {
+  const entry = msgData[id];
+  if (!entry) return;
+
+  // Deselect previous
+  if (selectedBubble) document.getElementById('bub-'+selectedBubble)?.classList.remove('selected');
+  selectedBubble = id;
+  document.getElementById('bub-'+id).classList.add('selected');
+
+  switchTab('a');
+  const {data:d, text} = entry;
+  const conf = ((d.confidence||0)*100).toFixed(1);
+  const kws  = (d.matched_keywords||[]).map(k=>`<span class="chip ck">${k}</span>`).join('')||'<span style="color:var(--muted);font-size:.68rem">none</span>';
+  const tps  = (d.matched_topics||[]).map(t=>`<span class="chip ct">${t}</span>`).join('')||'<span style="color:var(--muted);font-size:.68rem">none</span>';
+  const ents = (d.entities||[]).map(e=>`<span class="chip ce">${e.name}</span>`).join('')||'<span style="color:var(--muted);font-size:.68rem">none</span>';
+  const zs   = d.zero_shot||{};
+  const bd   = d.score_breakdown||{};
+
+  document.getElementById('s-head').textContent = 'Message Analysis';
+  document.getElementById('s-body').innerHTML = `
+    <div class="a-card">
+      <div class="a-quote">"${esc(text)}"</div>
+      <div class="a-status">
+        <span class="chip ${d.is_nlp_related?'cnlp':'cno'}">${d.is_nlp_related?'✓ NLP Related':'✗ Not NLP'}</span>
+        ${zs.top_label?`<span class="chip czs">${zs.top_label}</span>`:''}
+      </div>
+      <div class="conf-wrap">
+        <div class="conf-label">Confidence</div>
+        <div class="conf-track"><div class="conf-fill" style="width:${conf}%"></div></div>
+        <div class="conf-pct">${conf}%</div>
+      </div>
+      <div class="a-row"><div class="a-lbl">Keywords</div><div class="a-val">${kws}</div></div>
+      <div class="a-row"><div class="a-lbl">Topics</div><div class="a-val">${tps}</div></div>
+      <div class="a-row"><div class="a-lbl">Entities</div><div class="a-val">${ents}</div></div>
+      ${zs.top_score?`<div class="a-row"><div class="a-lbl">ZeroShot</div><div class="a-val" style="font-family:var(--mono);font-size:.65rem">${zs.top_label} · ${((zs.top_score)*100).toFixed(1)}%</div></div>`:''}
+      <div class="breakdown">
+        ${Object.entries(bd).map(([k,v])=>`<div><span>${k}:</span> ${v}</div>`).join('')||'<div style="color:var(--muted)">No breakdown</div>'}
+      </div>
+    </div>`;
+}
+
+// ── Save & render log ──────────────────────────────────────
+function saveEntry(user, text, data) {
+  log.push({
+    id: Date.now(), user, text,
+    confidence: data.confidence,
+    keywords: data.matched_keywords||[],
+    topics: data.matched_topics||[],
+    entities:(data.entities||[]).map(e=>e.name),
+    zs: data.zero_shot?.top_label||null,
+    time: new Date().toISOString()
+  });
+  localStorage.setItem('nlp_log', JSON.stringify(log));
+  updateLogCount();
+  if (activeTab==='l') renderLog();
+}
+
+function renderLog() {
+  const el = document.getElementById('s-body');
+  if (!log.length) { el.innerHTML='<div class="empty-state">📭<br><br>No NLP messages saved yet</div>'; return; }
+  el.innerHTML = log.slice().reverse().map(e=>`
+    <div class="log-entry">
+      <div class="log-meta">${e.user} · ${new Date(e.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} · ${((e.confidence||0)*100).toFixed(0)}%</div>
+      <div class="log-text">${esc(e.text)}</div>
+      <div class="log-chips">
+        ${e.keywords.map(k=>`<span class="chip ck">${k}</span>`).join('')}
+        ${e.topics.map(t=>`<span class="chip ct">${t}</span>`).join('')}
+        ${e.entities.map(n=>`<span class="chip ce">${n}</span>`).join('')}
+        ${e.zs?`<span class="chip czs">${e.zs}</span>`:''}
+      </div>
+    </div>`).join('');
+}
+
+function updateLogCount() {
+  document.getElementById('log-count').textContent = log.length;
+}
+
+// ── Sidebar & tabs ─────────────────────────────────────────
+function switchTab(t) {
+  activeTab = t;
+  document.getElementById('stab-a').className = 'stab'+(t==='a'?' active':'');
+  document.getElementById('stab-l').className = 'stab'+(t==='l'?' active':'');
+  if (t==='l') { document.getElementById('s-head').textContent='Saved NLP Messages'; renderLog(); }
+}
+
+function toggleSidebar() {
+  sidebarOpen = !sidebarOpen;
+  document.getElementById('sidebar').classList.toggle('collapsed', !sidebarOpen);
+  document.getElementById('tog-sb').classList.toggle('on', sidebarOpen);
+}
+
+// ── Export ─────────────────────────────────────────────────
+function exportLog() {
+  if (!log.length) { toast('No NLP messages to export'); return; }
+  const blob = new Blob([JSON.stringify(log,null,2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `nlp_log_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  toast(`✓ Exported ${log.length} messages`);
+}
+
+function clearAll() {
+  if (!confirm('Clear chat and local log?')) return;
+  document.getElementById('messages').innerHTML = '<div class="date-div">Today · NLP keywords are highlighted</div>';
+  log.length = 0;
+  localStorage.removeItem('nlp_log');
+  updateLogCount();
+  msgId=0; selectedBubble=null;
+  Object.keys(msgData).forEach(k=>delete msgData[k]);
+  document.getElementById('s-body').innerHTML = '<div class="empty-state">🔍<br><br>Click any message bubble<br>to see NLP analysis</div>';
+  toast('Cleared');
+}
+
+// ── Utils ──────────────────────────────────────────────────
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function scrollBottom(){ const m=document.getElementById('messages'); m.scrollTop=m.scrollHeight; }
+function autoResize(el){ el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,120)+'px'; }
+function toast(msg,dur=2500){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),dur); }
+</script>
 </body>
 </html>

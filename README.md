@@ -51,48 +51,9 @@ uvicorn main:app --reload
 
 ### 4. Open the app
 ```
-http://127.0.0.1:8000/static/index.html
+http://localhost:8000/ui
+
 ```
-
-Or explore the API docs:
-```
-http://127.0.0.1:8000/docs
-```
-
----
-
-## All API Endpoints
-
-### Core
-| Method | URL                   | Description                          |
-|--------|-----------------------|--------------------------------------|
-| GET    | /                     | Server status + model info           |
-| GET    | /health               | Health check                         |
-
-### Step 2 — NLP Analysis
-| Method | URL                   | Description                          |
-|--------|-----------------------|--------------------------------------|
-| POST   | /analyze              | Analyze one message                  |
-| POST   | /analyze/batch        | Analyze multiple messages            |
-| GET    | /inspect?text=...     | Full spaCy breakdown of any text     |
-| GET    | /model-info           | Which models are loaded              |
-| GET    | /keywords             | All NLP keywords being watched       |
-
-### Step 3 — Database / History
-| Method | URL                   | Description                          |
-|--------|-----------------------|--------------------------------------|
-| GET    | /history              | Paginated captured messages          |
-| GET    | /history/search?q=... | Search through history               |
-| DELETE | /history/{id}         | Delete one message                   |
-| DELETE | /history              | Clear all history                    |
-
-### Step 4 — Dashboard
-| Method | URL                   | Description                          |
-|--------|-----------------------|--------------------------------------|
-| GET    | /dashboard/stats      | Aggregate stats + chart data         |
-| GET    | /dashboard/timeline   | Daily capture counts (N days)        |
-
----
 
 ## NLP Pipeline
 
@@ -126,7 +87,7 @@ Text Input
 
 ---
 
-## What Each Step Taught You
+
 
 | Step | Concepts Learned |
 |------|-----------------|

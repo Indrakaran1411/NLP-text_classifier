@@ -3,13 +3,15 @@
 # ─────────────────────────────────────────────────────────────
 from fastapi import FastAPI, HTTPException, Depends, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles          # ← NEW
+from fastapi.responses import FileResponse           # ← NEW
 from pydantic import BaseModel
 from typing import Optional, List
 from sqlalchemy.orm import Session
 from sqlalchemy import func, desc
 from datetime import datetime, timedelta
 from collections import Counter
-import time, logging
+import time, logging, os                             # ← os added
 
 from nlp_filter import (
     analyze_message, NLP_KEYWORDS, NLP_TOPICS,
@@ -32,6 +34,17 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# ── Static files (frontend UI) ────────────────────────────────
+# Mount the /static route to serve files from the "static/" folder.
+# Make sure a "static/" directory exists next to main.py and contains index.html
+STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
+if os.path.isdir(STATIC_DIR):
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+    logger.info("Static files mounted from: %s", STATIC_DIR)
+else:
+    logger.warning("No 'static/' directory found — frontend will not be served. "
+                   "Create a 'static/' folder with index.html next to main.py.")
 
 
 # ── Startup ───────────────────────────────────────────────────
@@ -78,13 +91,30 @@ def serialize(m: CapturedMessage) -> dict:
 
 @app.get("/")
 def root():
+    """
+    Root endpoint — returns API status JSON.
+    To serve the frontend HTML instead, visit /ui
+    """
     return {
         "status":  "running",
         "version": "4.0.0",
         "spacy":     "loaded" if nlp_model else "not loaded",
         "zero_shot": "loaded" if zero_shot else "not loaded",
-        "docs":    "/docs"
+        "docs":    "/docs",
+        "ui":      "/ui",        # ← NEW: link to the frontend
     }
+
+
+@app.get("/ui", include_in_schema=False)
+def serve_ui():
+    """Serve the frontend dashboard (static/index.html)."""
+    index_path = os.path.join(STATIC_DIR, "index.html")
+    if not os.path.isfile(index_path):
+        raise HTTPException(
+            status_code=404,
+            detail="Frontend not found. Place index.html inside the 'static/' folder."
+        )
+    return FileResponse(index_path)
 
 
 @app.get("/health")
@@ -243,7 +273,6 @@ def clear_all(db: Session = Depends(get_db)):
 
 @app.get("/stats")
 def get_stats(db: Session = Depends(get_db)):
-    # All captured messages
     all_cap = db.query(CapturedMessage).all()
     total   = len(all_cap)
 
@@ -260,36 +289,29 @@ def get_stats(db: Session = Depends(get_db)):
             "confidence_distribution": _empty_buckets(),
         }
 
-    # Avg confidence
     avg_conf = round(sum(m.confidence or 0 for m in all_cap) / total, 3)
 
-    # Top keywords
     kw_counter = Counter()
     for m in all_cap:
         kw_counter.update(m.matched_keywords or [])
     top_keywords = [{"keyword": k, "count": v} for k, v in kw_counter.most_common(10)]
 
-    # Top topics
     tp_counter = Counter()
     for m in all_cap:
         tp_counter.update(m.matched_topics or [])
     top_topics = [{"topic": k, "count": v} for k, v in tp_counter.most_common(8)]
 
-    # Top entities
     ent_counter = Counter()
     for m in all_cap:
         ent_counter.update(e.get("name","") for e in (m.entities or []))
     top_entities = [{"entity": k, "count": v} for k, v in ent_counter.most_common(8) if k]
 
-    # Top users
     user_counter = Counter(m.user for m in all_cap)
     top_users = [{"user": k, "count": v} for k, v in user_counter.most_common(8)]
 
-    # Zero-shot label distribution
     zs_counter = Counter(m.zero_shot_label for m in all_cap if m.zero_shot_label)
     zero_shot_labels = [{"label": k, "count": v} for k, v in zs_counter.most_common()]
 
-    # Daily counts — last 7 days
     daily_counts = []
     today = datetime.utcnow().date()
     for i in range(6, -1, -1):
@@ -300,7 +322,6 @@ def get_stats(db: Session = Depends(get_db)):
         )
         daily_counts.append({"date": day.isoformat(), "captured": count})
 
-    # Confidence distribution
     buckets = {"0–35%": 0, "35–60%": 0, "60–80%": 0, "80–100%": 0}
     for m in all_cap:
         c = m.confidence or 0
